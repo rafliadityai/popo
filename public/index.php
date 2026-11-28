@@ -35,14 +35,17 @@ page_head('Cari PO'); ?>
     <table style="margin-top:12px">
       <tr><th>No. PO</th><th>Supplier</th><th>Tanggal</th><th>No. Surat Jalan</th><th></th></tr>
       <?php foreach ($pos as $p): ?>
+      <?php $formId = 'start-po-' . (int)$p['DocEntry']; ?>
       <tr>
-        <form method="post" action="start.php">
-          <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
-          <input type="hidden" name="doc_entry" value="<?= (int)$p['DocEntry'] ?>">
-          <td><?= e($p['DocNum']) ?></td><td><?= e($p['CardName']) ?></td><td><?= e(substr($p['DocDate'], 0, 10)) ?></td>
-          <td><input name="num_at_card" placeholder="opsional" maxlength="100"></td>
-          <td><button>Mulai Receiving</button></td>
-        </form>
+        <td><?= e($p['DocNum']) ?></td><td><?= e($p['CardName']) ?></td><td><?= e(substr($p['DocDate'], 0, 10)) ?></td>
+        <td><input form="<?= e($formId) ?>" name="num_at_card" placeholder="opsional" maxlength="100"></td>
+        <td>
+          <form id="<?= e($formId) ?>" method="post" action="start.php">
+            <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+            <input type="hidden" name="doc_entry" value="<?= (int)$p['DocEntry'] ?>">
+            <button>Mulai Receiving</button>
+          </form>
+        </td>
       </tr>
       <?php endforeach; ?>
       <?php if (!$pos): ?><tr><td colspan="5">Tidak ada Open PO yang cocok.</td></tr><?php endif; ?>

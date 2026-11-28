@@ -42,19 +42,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $status = $rcv['status'];
 page_head($rcv['receiving_no']); ?>
-<style>
-  .row-match{background:#bbf7d0} .row-partial{background:#fef08a} .row-over{background:#fca5a5}
-  #scan{width:100%;box-sizing:border-box;font-size:26px;padding:14px;border:4px solid #2563eb;border-radius:10px}
-  #flash{height:34px;font-size:18px;font-weight:600;margin:6px 0}
-  #progress{font-size:34px;font-family:monospace}
-  .rej{background:#fca5a5;padding:8px;border-radius:6px;margin-bottom:6px}
-</style>
 
-<div class="card" style="display:flex;justify-content:space-between;align-items:center">
+<div class="card scan-header">
   <div>
-    <h2 style="margin:0"><?= e($rcv['receiving_no']) ?> · PO <?= e($rcv['po_doc_num']) ?></h2>
-    <div><?= e($rcv['card_name']) ?> · Status: <b><?= e($status) ?></b>
-      <?php if ($rcv['sap_doc_num']): ?> · GRPO SAP #<?= e($rcv['sap_doc_num']) ?><?php endif; ?></div>
+    <h2><?= e($rcv['receiving_no']) ?> · PO <?= e($rcv['po_doc_num']) ?></h2>
+    <p><?= e($rcv['card_name']) ?> · Status: <b><?= e($status) ?></b>
+      <?php if ($rcv['sap_doc_num']): ?> · GRPO SAP #<?= e($rcv['sap_doc_num']) ?><?php endif; ?>
+    </p>
   </div>
   <div id="progress">0 / 0</div>
 </div>
@@ -75,9 +69,9 @@ page_head($rcv['receiving_no']); ?>
     <thead><tr><th>Item</th><th style="text-align:center">Qty PO</th><th style="text-align:center">Scan</th><th style="text-align:center">Selisih</th></tr></thead>
     <tbody id="lines"></tbody>
   </table>
-  <div id="rejected" style="margin-top:10px"></div>
+  <div id="rejected" class="rejected-list"></div>
 
-  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+  <div class="scan-actions">
   <?php if ($status === 'scanning'): ?>
     <button type="button" id="btn-undo" class="gray">Undo scan terakhir</button>
     <form method="post"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="do" value="push">
@@ -86,9 +80,9 @@ page_head($rcv['receiving_no']); ?>
       <button id="btn-approval" class="yellow" disabled>Ajukan Approval (ada selisih)</button></form>
   <?php elseif ($status === 'pending_approval'): ?>
     <?php if (is_supervisor()): ?>
-      <form method="post" style="display:flex;gap:8px">
+      <form method="post">
         <input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="do" value="approve">
-        <input name="note" required maxlength="500" placeholder="Catatan approval / alasan selisih" style="width:380px">
+        <input class="approval-note" name="note" required maxlength="500" placeholder="Catatan approval / alasan selisih">
         <button>Setujui Partial Receiving</button>
       </form>
     <?php else: ?><span>Menunggu Supervisor…</span><?php endif; ?>
@@ -166,7 +160,7 @@ if (input) {
       if (res.summary) render(res.summary);
       const f = document.getElementById('flash');
       f.textContent = res.message || '';
-      f.style.color = res.sound === 'ok' ? '#15803d' : '#b91c1c';
+      f.style.color = res.sound === 'ok' ? '#14705d' : '#a53d35';
       if (res.line_id) document.getElementById('line-' + res.line_id)?.scrollIntoView({ block: 'nearest' });
     } catch (err) {
       sounds.error();

@@ -2,8 +2,8 @@
 // Sesuaikan lalu simpan. Jangan commit file ini ke repository publik.
 return [
     'db' => [
-        'host' => '127.0.0.1',
-        'name' => 'receiving_app',
+        'host' => 'localhost',
+        'name' => 'popo',
         'user' => 'root',
         'pass' => '',
     ],
