@@ -127,6 +127,17 @@ function page_head(string $title): void
   .rejected-list{margin-top:10px}
   .approval-note{width:min(380px,100%)}
   .rej{margin-bottom:6px;padding:9px 11px;border:1px solid #f3d7d3;border-radius:8px;background:#fff5f4;color:#9e4139;font-size:13px}
+  .scan-controls{margin-bottom:12px}
+  .scan-input-row{display:flex;gap:10px}
+  .scan-input-row #scan{flex:1;min-width:0}
+  .camera-button{min-width:150px;min-height:58px;background:#16836f}
+  .camera-panel{position:relative;overflow:hidden;max-height:420px;margin-top:10px;border-radius:12px;background:#102f2b}
+  .camera-panel video{display:block;width:100%;max-height:420px;object-fit:cover;transform:scaleX(-1)}
+  .camera-overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  .camera-overlay span{width:min(72%,320px);height:120px;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 999px rgba(16,47,43,.42)}
+  .camera-actions{position:absolute;z-index:2;right:12px;bottom:12px;left:12px;display:flex;justify-content:center;gap:8px}
+  .camera-actions button{min-height:42px;padding:9px 12px;border-radius:8px;font-size:13px;font-weight:700;line-height:24px;cursor:pointer}
+  .camera-status{position:absolute;z-index:3;top:10px;left:50%;margin:0;padding:7px 10px;border-radius:999px;transform:translateX(-50%);background:rgba(16,47,43,.88);color:#fff;font-size:12px;white-space:nowrap}
   @media(max-width:760px){
     .app-header{height:60px;padding:0 14px}
     .brand-mark{width:34px;height:34px}
@@ -139,6 +150,20 @@ function page_head(string $title): void
     .page-heading h1{font-size:20px}
     .card{padding:16px}
     table{min-width:540px}
+    #receiving-lines{min-width:0}
+    #receiving-lines thead{display:none}
+    #receiving-lines tbody{display:grid;gap:8px}
+    #receiving-lines tbody tr{display:grid;grid-template-columns:minmax(0,1fr) 60px 60px 60px;border:1px solid #e1eae7;border-radius:10px;overflow:hidden}
+    #receiving-lines tbody td{display:flex;align-items:center;justify-content:center;padding:10px 6px;border-bottom:0;text-align:center!important}
+    #receiving-lines tbody td:first-child{display:block;justify-content:flex-start;min-width:0;text-align:left!important}
+    #receiving-lines tbody td:first-child b,#receiving-lines tbody td:first-child small{display:block;overflow:hidden;text-overflow:ellipsis}
+    .scan-input-row{align-items:stretch}
+    .camera-button{min-width:116px}
+    .scan-actions button{min-height:44px}
+    .scan-actions form{flex:1}
+    .scan-actions form button{width:100%}
+    .camera-panel{max-height:360px}
+    .camera-panel video{max-height:360px}
   }
   @media(max-width:460px){
     .brand-caption{display:none}
@@ -148,6 +173,10 @@ function page_head(string $title): void
     .scan-header{align-items:flex-start;flex-direction:column}
     #progress{font-size:19px}
     #scan{font-size:20px}
+    .scan-input-row{display:grid;grid-template-columns:1fr}
+    .camera-button{width:100%;min-height:48px}
+    .camera-actions{right:8px;bottom:8px;left:8px}
+    .camera-actions button{flex:1;text-align:center}
   }
   @media(max-width:520px){
     .mode-badge{padding:6px 7px;font-size:9px}

@@ -62,11 +62,24 @@ page_head($rcv['receiving_no']); ?>
 
 <div class="card">
 <?php if ($status === 'scanning'): ?>
-  <input id="scan" type="text" autofocus autocomplete="off" placeholder="<?= $demoMode ? 'Scan barcode / Item Code lalu Enter…' : 'Scan barcode lalu Enter…' ?>">
+  <div class="scan-controls">
+    <div class="scan-input-row">
+      <input id="scan" type="text" autofocus autocomplete="off" placeholder="<?= $demoMode ? 'Scan barcode / Item Code lalu Enter…' : 'Scan barcode lalu Enter…' ?>">
+      <button type="button" id="btn-camera" class="camera-button">Scan Kamera</button>
+    </div>
+    <div id="camera-panel" class="camera-panel" hidden>
+      <video id="camera-video" playsinline muted></video>
+      <div class="camera-overlay" aria-hidden="true"><span></span></div>
+      <div class="camera-actions">
+        <button type="button" id="btn-stop-camera" class="gray">Tutup Kamera</button>
+      </div>
+      <p id="camera-status" class="camera-status" role="status" aria-live="polite">Menyiapkan kamera…</p>
+    </div>
+  </div>
   <div id="flash"></div>
 <?php endif; ?>
 
-  <table>
+  <table id="receiving-lines">
     <thead><tr><th>Item</th><th style="text-align:center">Qty PO</th><th style="text-align:center">Scan</th><th style="text-align:center">Selisih</th></tr></thead>
     <tbody id="lines"></tbody>
   </table>
@@ -94,6 +107,7 @@ page_head($rcv['receiving_no']); ?>
   </div>
 </div>
 
+<script src="assets/zxing-browser.min.js"></script>
 <script>
 const API = (a) => 'api.php?action=' + a + '&id=<?= (int)$id ?>';
 const CSRF = <?= json_encode(csrf()) ?>;
@@ -143,38 +157,132 @@ async function post(action, body = {}) {
     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF },
     body: JSON.stringify(body)
   });
+  if (!r.ok) {
+    let message = 'Permintaan gagal.';
+    try {
+      const data = await r.json();
+      message = data.message || data.error || message;
+    } catch (_) {}
+    throw new Error(message);
+  }
   return r.json();
 }
 
 const input = document.getElementById('scan');
+let scannerBusy = false;
+
+async function processCode(code) {
+  code = String(code || '').trim();
+  if (!code || scannerBusy) return;
+  scannerBusy = true;
+  input.value = '';
+  AC.resume();
+  try {
+    const res = await post('scan', { barcode: code });
+    if (res.sound && sounds[res.sound]) sounds[res.sound]();
+    if (res.summary) render(res.summary);
+    const f = document.getElementById('flash');
+    f.textContent = res.message || '';
+    f.style.color = res.sound === 'ok' ? '#14705d' : '#a53d35';
+    if (cameraStatus && res.message) cameraStatus.textContent = res.message;
+    if (res.line_id) document.getElementById('line-' + res.line_id)?.scrollIntoView({ block: 'nearest' });
+  } catch (err) {
+    sounds.error();
+    document.getElementById('flash').textContent = 'Gagal menghubungi server.';
+  } finally {
+    scannerBusy = false;
+  }
+}
+
 if (input) {
-  let busy = false;
   input.addEventListener('keydown', async (e) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    const code = input.value.trim(); input.value = '';
-    if (!code || busy) return;
-    busy = true; AC.resume();
-    try {
-      const res = await post('scan', { barcode: code });
-      if (res.sound && sounds[res.sound]) sounds[res.sound]();
-      if (res.summary) render(res.summary);
-      const f = document.getElementById('flash');
-      f.textContent = res.message || '';
-      f.style.color = res.sound === 'ok' ? '#14705d' : '#a53d35';
-      if (res.line_id) document.getElementById('line-' + res.line_id)?.scrollIntoView({ block: 'nearest' });
-    } catch (err) {
-      sounds.error();
-      document.getElementById('flash').textContent = 'Gagal menghubungi server.';
-    } finally { busy = false; input.focus(); }
+    await processCode(input.value);
+    input.focus();
   });
   // Fokus selalu kembali ke input (scanner USB/Bluetooth)
-  document.addEventListener('click', (ev) => { if (!ev.target.closest('form,button')) input.focus(); });
+  document.addEventListener('click', (ev) => {
+    if (!ev.target.closest('form,button,label,.camera-panel')) input.focus();
+  });
   document.getElementById('btn-undo')?.addEventListener('click', async () => {
     const res = await post('undo'); if (res.summary) render(res.summary); input.focus();
   });
 }
 
 fetch(API('summary')).then(r => r.json()).then(render);
+
+const cameraButton = document.getElementById('btn-camera');
+const cameraPanel = document.getElementById('camera-panel');
+const cameraVideo = document.getElementById('camera-video');
+const cameraStatus = document.getElementById('camera-status');
+const stopCameraButton = document.getElementById('btn-stop-camera');
+let cameraReader = null;
+let cameraControls = null;
+let lastCameraCode = '';
+let lastCameraSeen = 0;
+
+async function startCamera() {
+  cameraPanel.hidden = false;
+  cameraStatus.textContent = 'Memulai kamera live…';
+  const isLocalHost = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (!window.isSecureContext && !isLocalHost) {
+    cameraStatus.textContent = 'Kamera butuh HTTPS yang dipercaya. Buka https://192.168.1.5/popo lalu izinkan kamera.';
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    cameraStatus.textContent = 'Browser tidak menyediakan akses kamera live. Coba Safari/Chrome terbaru melalui HTTPS.';
+    return;
+  }
+  try {
+    if (!window.ZXingBrowser?.BrowserMultiFormatReader) {
+      throw new Error('Modul pemindai tidak termuat. Muat ulang halaman.');
+    }
+    cameraReader = new ZXingBrowser.BrowserMultiFormatReader();
+    cameraStatus.textContent = 'Arahkan kamera belakang ke barcode';
+    cameraControls = await cameraReader.decodeFromConstraints(
+      { audio: false, video: { facingMode: { ideal: 'environment' } } },
+      cameraVideo,
+      (result) => {
+        if (!result) {
+          if (Date.now() - lastCameraSeen > 900) lastCameraCode = '';
+          return;
+        }
+        const code = result.getText().trim();
+        const now = Date.now();
+        lastCameraSeen = now;
+        if (!code || code === lastCameraCode) return;
+        lastCameraCode = code;
+        cameraStatus.textContent = 'Barcode terbaca: ' + code;
+        processCode(code);
+      }
+    );
+  } catch (err) {
+    if (err.name === 'NotAllowedError' || err.name === 'SecurityError') {
+      cameraStatus.textContent = 'Akses kamera ditolak. Izinkan kamera untuk situs ini dan pastikan sertifikat HTTPS dipercaya.';
+    } else if (err.name === 'NotFoundError') {
+      cameraStatus.textContent = 'Kamera tidak ditemukan di perangkat ini.';
+    } else {
+      cameraStatus.textContent = 'Kamera live gagal: ' + (err.message || 'coba muat ulang halaman.');
+    }
+  }
+}
+
+function stopCamera() {
+  if (cameraControls) cameraControls.stop();
+  cameraControls = null;
+  cameraReader?.reset?.();
+  cameraReader = null;
+  cameraVideo.srcObject = null;
+  cameraPanel.hidden = true;
+  lastCameraCode = '';
+  if (input) input.focus();
+}
+
+cameraButton?.addEventListener('click', async () => {
+  if (!cameraPanel.hidden) stopCamera();
+  else await startCamera();
+});
+stopCameraButton?.addEventListener('click', stopCamera);
 </script>
 <?php page_foot();
