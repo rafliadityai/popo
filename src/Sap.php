@@ -28,6 +28,11 @@ class Sap
         $this->sessionFile = sys_get_temp_dir() . '/sap_sl_' . md5($this->c['base_url'] . $this->c['company_db']) . '.json';
     }
 
+    public function isDemoMode(): bool
+    {
+        return ($this->c['mode'] ?? 'sap') === 'demo';
+    }
+
     /** @return array{0:int,1:string} [httpStatus, body] */
     private function curl(string $method, string $path, ?array $json = null, array $headers = [], ?string $cookie = null): array
     {
@@ -104,6 +109,19 @@ class Sap
     /** Daftar Open PO (header saja), filter DocNum dan/atau CardCode. */
     public function getOpenPurchaseOrders(?int $docNum = null, ?string $cardCode = null): array
     {
+        if ($this->isDemoMode()) {
+            $po = require __DIR__ . '/demo_po.php';
+            if ($docNum !== null && $docNum !== (int)$po['DocNum']) return [];
+            if ($cardCode !== null && strcasecmp(trim($cardCode), $po['CardCode']) !== 0) return [];
+            return [[
+                'DocEntry' => $po['DocEntry'],
+                'DocNum' => $po['DocNum'],
+                'CardCode' => $po['CardCode'],
+                'CardName' => $po['CardName'],
+                'DocDate' => $po['DocDate'],
+            ]];
+        }
+
         $filter = ["DocumentStatus eq 'bost_Open'"];
         if ($docNum)   $filter[] = 'DocNum eq ' . $docNum;
         if ($cardCode) $filter[] = "CardCode eq '" . str_replace("'", "''", $cardCode) . "'";
@@ -121,6 +139,12 @@ class Sap
 
     public function getPurchaseOrder(int $docEntry): array
     {
+        if ($this->isDemoMode()) {
+            $po = require __DIR__ . '/demo_po.php';
+            if ($docEntry !== (int)$po['DocEntry']) throw new SapException('PO demo tidak ditemukan.', 404);
+            return $po;
+        }
+
         [$status, $body] = $this->send('GET', "/PurchaseOrders({$docEntry})");
         if ($status !== 200) throw new SapException('PO tidak ditemukan: ' . $body, $status);
         return json_decode($body, true);
@@ -129,6 +153,10 @@ class Sap
     /** Buat GRPO (OPDN/PDN1). Return respons SAP (DocEntry, DocNum). */
     public function createGoodsReceiptPO(array $payload): array
     {
+        if ($this->isDemoMode()) {
+            return ['DocEntry' => 900002, 'DocNum' => 100002, 'Demo' => true];
+        }
+
         [$status, $body] = $this->send('POST', '/PurchaseDeliveryNotes', $payload);
         if ($status < 200 || $status >= 300) {
             $msg = json_decode($body, true)['error']['message']['value'] ?? $body;

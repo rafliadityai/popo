@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/src/bootstrap.php';
 require_login();
 
 $id  = (int)($_GET['id'] ?? 0);
@@ -41,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $status = $rcv['status'];
+$demoMode = (cfg()['sap']['mode'] ?? 'sap') === 'demo';
 page_head($rcv['receiving_no']); ?>
 
 <div class="card scan-header">
@@ -61,7 +62,7 @@ page_head($rcv['receiving_no']); ?>
 
 <div class="card">
 <?php if ($status === 'scanning'): ?>
-  <input id="scan" type="text" autofocus autocomplete="off" placeholder="Scan barcode lalu Enter…">
+  <input id="scan" type="text" autofocus autocomplete="off" placeholder="<?= $demoMode ? 'Scan barcode / Item Code lalu Enter…' : 'Scan barcode lalu Enter…' ?>">
   <div id="flash"></div>
 <?php endif; ?>
 
@@ -75,7 +76,7 @@ page_head($rcv['receiving_no']); ?>
   <?php if ($status === 'scanning'): ?>
     <button type="button" id="btn-undo" class="gray">Undo scan terakhir</button>
     <form method="post"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="do" value="push">
-      <button id="btn-push" class="green" disabled>Push ke SAP (GRPO)</button></form>
+      <button id="btn-push" class="green" disabled><?= $demoMode ? 'Simulasikan GRPO' : 'Push ke SAP (GRPO)' ?></button></form>
     <form method="post"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="do" value="request_approval">
       <button id="btn-approval" class="yellow" disabled>Ajukan Approval (ada selisih)</button></form>
   <?php elseif ($status === 'pending_approval'): ?>
@@ -88,7 +89,7 @@ page_head($rcv['receiving_no']); ?>
     <?php else: ?><span>Menunggu Supervisor…</span><?php endif; ?>
   <?php elseif (in_array($status, ['approved', 'failed'], true)): ?>
     <form method="post"><input type="hidden" name="csrf" value="<?= e(csrf()) ?>"><input type="hidden" name="do" value="push">
-      <button class="green"><?= $status === 'failed' ? 'Coba Push Lagi' : 'Push ke SAP' ?></button></form>
+      <button class="green"><?= $demoMode ? 'Simulasikan GRPO' : ($status === 'failed' ? 'Coba Push Lagi' : 'Push ke SAP') ?></button></form>
   <?php endif; ?>
   </div>
 </div>

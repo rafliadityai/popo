@@ -4,12 +4,17 @@ Butuh: PHP 8.0+ (ekstensi pdo_mysql, curl, mbstring) dan MySQL/MariaDB. Tanpa Co
 
 ## Setup
 1. Import database:   mysql -u root -p < schema.sql
-2. Edit config.php (DB dan SAP: base_url, company_db, username, password). Jangan di-commit.
+2. Edit config.php untuk koneksi database.
 3. Buat user:   php create_user.php admin passwordkuat "Admin" admin
                 php create_user.php gudang1 passwordkuat "Operator Gudang" operator
-4. Jalankan (uji lokal):   php -S 0.0.0.0:8080 -t public
-   Produksi: arahkan document root Apache/Nginx ke folder `public/` saja.
+4. Jalankan (uji lokal):   php -S 0.0.0.0:8080 -t .
+   Produksi: arahkan document root Apache/Nginx ke folder proyek.
 5. Buka http://localhost:8080 lalu login.
+
+## Mode Demo dan SAP
+- Aplikasi berjalan dalam `demo` mode secara default: PO `100001` berisi data contoh, tiap item memiliki qty 1, dan ItemCode bisa dipakai sebagai barcode.
+- Tombol push hanya membuat simulasi lokal; tidak ada request yang dikirim ke SAP. Header menampilkan `MODE DEMO · SAP NONAKTIF`.
+- Untuk beralih ke SAP, ubah `sap.mode` di `config.php` menjadi `sap`, lalu isi host, company DB, username, dan password Service Layer yang benar. Jangan commit kredensial.
 
 ## Alur
 Cari PO -> Mulai Receiving -> scan barcode (Enter) -> hijau semua: Push ke SAP.
@@ -17,7 +22,7 @@ Ada selisih (kuning/merah): Ajukan Approval -> Supervisor approve + catatan -> P
 Barcode belum terdaftar: Supervisor petakan di menu Barcode.
 
 ## Struktur
-public/   halaman web (login, index, start, scan, api, barcodes)
+root     halaman web (login, index, start, scan, api, barcodes)
 src/      bootstrap.php, Sap.php (Service Layer via cURL), Receiving.php (logika)
 config.php, schema.sql, create_user.php  (di luar document root)
 

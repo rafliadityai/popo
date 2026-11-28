@@ -69,6 +69,16 @@ class Receiving
             $st->execute([$barcode]);
             $map = $st->fetch();
 
+            if (!$map && $this->sap->isDemoMode()) {
+                $st = $this->pdo->prepare(
+                    'SELECT item_code FROM receiving_lines WHERE receiving_id = ? AND item_code = ? LIMIT 1'
+                );
+                $st->execute([$rid, $barcode]);
+                if ($itemCode = $st->fetchColumn()) {
+                    $map = ['item_code' => $itemCode, 'pack_qty' => 1];
+                }
+            }
+
             if (!$map) {
                 $this->log($rid, null, $barcode, null, 0, 'unknown_barcode', $userId);
                 $this->pdo->commit();
@@ -209,9 +219,13 @@ class Receiving
         $logSt = $this->pdo->prepare('INSERT INTO sap_sync_logs (receiving_id, action, http_status, request_body, response_body) VALUES (?,?,?,?,?)');
         try {
             $res = $this->sap->createGoodsReceiptPO($payload);
-            $logSt->execute([$rid, 'push_grpo', 201, json_encode($payload), json_encode($res)]);
+            $httpStatus = $this->sap->isDemoMode() ? 200 : 201;
+            $logSt->execute([$rid, 'push_grpo', $httpStatus, json_encode($payload), json_encode($res)]);
             $this->pdo->prepare("UPDATE receivings SET status='pushed', sap_doc_entry=?, sap_doc_num=?, pushed_at=NOW() WHERE id=?")
                 ->execute([$res['DocEntry'], $res['DocNum'], $rid]);
+            if ($this->sap->isDemoMode()) {
+                return [true, "Simulasi GRPO #{$res['DocNum']} selesai. Tidak ada data yang dikirim ke SAP."];
+            }
             return [true, "GRPO #{$res['DocNum']} terbentuk di SAP."];
         } catch (SapException $e) {
             $logSt->execute([$rid, 'push_grpo', $e->httpStatus, $e->requestBody ?: json_encode($payload), $e->responseBody ?: $e->getMessage()]);

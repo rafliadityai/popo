@@ -1,6 +1,6 @@
 <?php
 // Endpoint JSON untuk layar scan (AJAX).
-require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/src/bootstrap.php';
 require_login(true);
 header('Content-Type: application/json; charset=utf-8');
 

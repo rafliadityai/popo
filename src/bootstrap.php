@@ -55,6 +55,8 @@ function page_head(string $title): void
 {
     $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
     $receivingActive = in_array($currentPage, ['index.php', 'start.php', 'scan.php'], true);
+    $itemsActive = $currentPage === 'items.php';
+    $demoMode = (cfg()['sap']['mode'] ?? 'sap') === 'demo';
     ?>
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
@@ -75,6 +77,8 @@ function page_head(string $title): void
   .header-user{display:flex;align-items:center;gap:13px;color:#526c66;font-size:13px}
   .header-user strong{color:#244b45;font-weight:700}
   .user-role{display:block;margin-top:2px;color:#8a9b97;font-size:11px;text-align:right}
+  .mode-badge{padding:7px 10px;border:1px solid #f1d8a8;border-radius:999px;background:#fff8e9;color:#9b6418;font-size:10px;font-weight:750;letter-spacing:.04em;white-space:nowrap}
+  .mode-badge-short{display:none}
   .logout-link{padding:8px 12px;border:1px solid #dce8e4;border-radius:8px;color:#49645f;font-size:12px;font-weight:650}
   .logout-link:hover{border-color:#b8d5cc;background:#f2f8f5;color:#0f766e}
   .app-sidebar{position:fixed;z-index:10;top:68px;bottom:0;left:0;width:236px;padding:24px 14px;background:#124f49;color:#e8f4f1}
@@ -139,11 +143,16 @@ function page_head(string $title): void
   @media(max-width:460px){
     .brand-caption{display:none}
     .header-user{gap:8px;font-size:12px}
-    .user-role{font-size:10px}
+    .user-role{display:none}
     .logout-link{padding:7px 9px}
     .scan-header{align-items:flex-start;flex-direction:column}
     #progress{font-size:19px}
     #scan{font-size:20px}
+  }
+  @media(max-width:520px){
+    .mode-badge{padding:6px 7px;font-size:9px}
+    .mode-badge-full{display:none}
+    .mode-badge-short{display:inline}
   }
 </style></head><body>
 <header class="app-header">
@@ -158,6 +167,12 @@ function page_head(string $title): void
   </a>
   <div class="header-user">
     <?php if (user()): ?>
+      <?php if ($demoMode): ?>
+        <span class="mode-badge" role="status" aria-label="Mode demo. SAP nonaktif.">
+          <span class="mode-badge-full">MODE DEMO · SAP NONAKTIF</span>
+          <span class="mode-badge-short">DEMO</span>
+        </span>
+      <?php endif; ?>
       <span><strong><?= e(user()['name']) ?></strong><span class="user-role"><?= e(user()['role']) ?></span></span>
       <a class="logout-link" href="logout.php">Keluar</a>
     <?php endif; ?>
@@ -173,6 +188,14 @@ function page_head(string $title): void
         </svg>
       </span>
       <span>PO &amp; Receiving</span>
+    </a>
+    <a class="nav-link<?= $itemsActive ? ' active' : '' ?>" href="items.php">
+      <span class="nav-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="m12 3 8 4-8 4-8-4 8-4ZM4 12l8 4 8-4M4 17l8 4 8-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span>Daftar Barang</span>
     </a>
     <a class="nav-link<?= $currentPage === 'barcodes.php' ? ' active' : '' ?>" href="barcodes.php">
       <span class="nav-icon" aria-hidden="true">

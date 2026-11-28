@@ -1,11 +1,12 @@
 <?php
-require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/src/bootstrap.php';
 require_login();
 
 $pos = []; $err = '';
 $poNumber = trim($_GET['po_number'] ?? '');
 $cardCode = trim($_GET['card_code'] ?? '');
 $searched = isset($_GET['search']);
+$demoMode = (cfg()['sap']['mode'] ?? 'sap') === 'demo';
 
 if ($searched) {
     try {
@@ -24,7 +25,7 @@ $active = db()->query(
 
 page_head('Cari PO'); ?>
 <div class="card">
-  <h3>Tarik Open PO dari SAP</h3>
+  <h3><?= $demoMode ? 'Pilih Open PO Demo' : 'Tarik Open PO dari SAP' ?></h3>
   <form method="get">
     <input name="po_number" value="<?= e($poNumber) ?>" placeholder="No. PO (DocNum)" inputmode="numeric">
     <input name="card_code" value="<?= e($cardCode) ?>" placeholder="Kode supplier (CardCode)">

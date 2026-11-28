@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/../src/bootstrap.php';
+require __DIR__ . '/src/bootstrap.php';
 
 $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
