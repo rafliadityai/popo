@@ -25,7 +25,7 @@ try {
             echo json_encode($res + ['summary' => $svc->summary($rid)]);
             break;
         case 'undo':
-            $svc->undoLast($rid);
+            $svc->undoLast($rid, user()['id']);
             echo json_encode(['summary' => $svc->summary($rid)]);
             break;
         default:

@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!hash_equals(csrf(), $_POST['csrf'] ?? '')) throw new HttpError('CSRF token tidak valid.');
         switch ($_POST['do'] ?? '') {
             case 'request_approval':
-                $svc->requestApproval($id);
+                $svc->requestApproval($id, user()['id']);
                 $flash['ok'] = 'Diajukan ke Supervisor.';
                 break;
             case 'approve':
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $flash['ok'] = 'Disetujui.';
                 break;
             case 'push':
-                [$ok, $msg] = $svc->pushToSap($id);
+                [$ok, $msg] = $svc->pushToSap($id, user()['id']);
                 $flash[$ok ? 'ok' : 'err'] = $msg;
                 break;
         }

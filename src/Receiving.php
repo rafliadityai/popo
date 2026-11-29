@@ -48,6 +48,7 @@ class Receiving
                 $ins->execute([$rid, $l['LineNum'], $l['ItemCode'], $l['ItemDescription'] ?? $l['ItemCode'],
                                $open, $l['WarehouseCode'] ?? null]);
             }
+            $this->logActivity($rid, $userId, 'created', 'Sesi receiving dibuat dari PO.');
             $this->pdo->commit();
             return $rid;
         } catch (Throwable $e) {
@@ -113,7 +114,7 @@ class Receiving
         }
     }
 
-    public function undoLast(int $rid): void
+    public function undoLast(int $rid, int $userId): void
     {
         $this->pdo->beginTransaction();
         try {
@@ -129,6 +130,7 @@ class Receiving
                         ->execute([$log['qty'], $log['receiving_line_id']]);
                 }
                 $this->pdo->prepare('UPDATE scan_logs SET undone_at = NOW() WHERE id = ?')->execute([$log['id']]);
+                $this->logActivity($rid, $userId, 'undo_scan', 'Scan terakhir dibatalkan.');
             }
             $this->pdo->commit();
         } catch (Throwable $e) {
@@ -165,7 +167,7 @@ class Receiving
         return ['lines' => $lines, 'rejected' => $rejected, 'all_match' => $allMatch && $lines, 'any_scan' => $any];
     }
 
-    public function requestApproval(int $rid): void
+    public function requestApproval(int $rid, int $userId): void
     {
         $r = $this->find($rid);
         if ($r['status'] !== 'scanning') throw new HttpError('Status tidak valid.');
@@ -173,6 +175,7 @@ class Receiving
         if ($s['all_match']) throw new HttpError('Tidak ada selisih, langsung push saja.');
         if (!$s['any_scan']) throw new HttpError('Belum ada barang yang discan.');
         $this->pdo->prepare("UPDATE receivings SET status = 'pending_approval' WHERE id = ?")->execute([$rid]);
+        $this->logActivity($rid, $userId, 'approval_requested', 'Selisih diajukan untuk approval.');
     }
 
     public function approve(int $rid, int $supervisorId, string $note): void
@@ -182,10 +185,11 @@ class Receiving
         $this->pdo->prepare(
             "UPDATE receivings SET status='approved', approved_by=?, approved_at=NOW(), approval_note=? WHERE id=?"
         )->execute([$supervisorId, $note, $rid]);
+        $this->logActivity($rid, $supervisorId, 'approved', $note);
     }
 
     /** Push GRPO. Return [bool sukses, pesan]. */
-    public function pushToSap(int $rid): array
+    public function pushToSap(int $rid, int $userId): array
     {
         // Kunci status 'pushing' agar tidak double push (klik ganda)
         $this->pdo->beginTransaction();
@@ -223,6 +227,7 @@ class Receiving
             $logSt->execute([$rid, 'push_grpo', $httpStatus, json_encode($payload), json_encode($res)]);
             $this->pdo->prepare("UPDATE receivings SET status='pushed', sap_doc_entry=?, sap_doc_num=?, pushed_at=NOW() WHERE id=?")
                 ->execute([$res['DocEntry'], $res['DocNum'], $rid]);
+            $this->logActivity($rid, $userId, 'pushed', "SAP GRPO #{$res['DocNum']} dibuat.");
             if ($this->sap->isDemoMode()) {
                 return [true, "Simulasi GRPO #{$res['DocNum']} selesai. Tidak ada data yang dikirim ke SAP."];
             }
@@ -230,6 +235,7 @@ class Receiving
         } catch (SapException $e) {
             $logSt->execute([$rid, 'push_grpo', $e->httpStatus, $e->requestBody ?: json_encode($payload), $e->responseBody ?: $e->getMessage()]);
             $this->pdo->prepare("UPDATE receivings SET status='failed', push_error=? WHERE id=?")->execute([$e->getMessage(), $rid]);
+            $this->logActivity($rid, $userId, 'push_failed', $e->getMessage());
             return [false, 'Gagal push: ' . $e->getMessage()];
         }
     }
@@ -247,6 +253,12 @@ class Receiving
     {
         $this->pdo->prepare('INSERT INTO scan_logs (receiving_id, receiving_line_id, barcode, item_code, qty, result, user_id) VALUES (?,?,?,?,?,?,?)')
             ->execute([$rid, $lineId, $barcode, $item, $qty, $result, $userId]);
+    }
+
+    private function logActivity(int $rid, int $userId, string $action, ?string $note = null): void
+    {
+        $this->pdo->prepare('INSERT INTO activity_logs (receiving_id, user_id, action, note) VALUES (?,?,?,?)')
+            ->execute([$rid, $userId, $action, $note]);
     }
 
     private function nextNumber(): string

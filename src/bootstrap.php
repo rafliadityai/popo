@@ -20,6 +20,19 @@ function db(): PDO
             $c['user'], $c['pass'],
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
         );
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS activity_logs (
+              id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+              receiving_id INT UNSIGNED NOT NULL,
+              user_id INT UNSIGNED NOT NULL,
+              action VARCHAR(40) NOT NULL,
+              note VARCHAR(255) NULL,
+              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+              INDEX (receiving_id, created_at),
+              FOREIGN KEY (receiving_id) REFERENCES receivings(id) ON DELETE CASCADE,
+              FOREIGN KEY (user_id) REFERENCES users(id)
+            ) ENGINE=InnoDB"
+        );
     }
     return $pdo;
 }
@@ -56,6 +69,7 @@ function page_head(string $title): void
     $currentPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
     $receivingActive = in_array($currentPage, ['index.php', 'start.php', 'scan.php'], true);
     $itemsActive = $currentPage === 'items.php';
+    $historyActive = $currentPage === 'history.php';
     $demoMode = (cfg()['sap']['mode'] ?? 'sap') === 'demo';
     ?>
 <!doctype html>
@@ -132,7 +146,7 @@ function page_head(string $title): void
   .scan-input-row #scan{flex:1;min-width:0}
   .camera-button{min-width:150px;min-height:58px;background:#16836f}
   .camera-panel{position:relative;overflow:hidden;max-height:420px;margin-top:10px;border-radius:12px;background:#102f2b}
-  .camera-panel video{display:block;width:100%;max-height:420px;object-fit:cover;transform:scaleX(-1)}
+  .camera-panel video{display:block;width:100%;max-height:420px;object-fit:cover}
   .camera-overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
   .camera-overlay span{width:min(72%,320px);height:120px;border:3px solid #fff;border-radius:12px;box-shadow:0 0 0 999px rgba(16,47,43,.42)}
   .camera-actions{position:absolute;z-index:2;right:12px;bottom:12px;left:12px;display:flex;justify-content:center;gap:8px}
@@ -225,6 +239,14 @@ function page_head(string $title): void
         </svg>
       </span>
       <span>Daftar Barang</span>
+    </a>
+    <a class="nav-link<?= $historyActive ? ' active' : '' ?>" href="history.php">
+      <span class="nav-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span>Riwayat</span>
     </a>
     <a class="nav-link<?= $currentPage === 'barcodes.php' ? ' active' : '' ?>" href="barcodes.php">
       <span class="nav-icon" aria-hidden="true">

@@ -81,3 +81,15 @@ CREATE TABLE sap_sync_logs (
   response_body LONGTEXT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+CREATE TABLE activity_logs (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  receiving_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  action VARCHAR(40) NOT NULL,
+  note VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX (receiving_id, created_at),
+  FOREIGN KEY (receiving_id) REFERENCES receivings(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB;
