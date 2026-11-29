@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login | Receiving &amp; PO Matching</title>
+  <title>Login | POPO</title>
   <style>
     :root {
       color-scheme: light;
@@ -190,14 +190,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
   <main class="login-shell">
-    <div class="brand" aria-label="Receiving and PO Matching">
+    <div class="brand" aria-label="POPO receiving and PO matching PT Star parts motor">
       <span class="brand-mark" aria-hidden="true">
         <svg width="27" height="27" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
           <path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.1V21M8 5.3l8 4.5v4.1" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
         </svg>
       </span>
-      <span class="brand-name">Receiving &amp; PO Matching<span class="brand-caption">Warehouse Operations</span></span>
+      <span class="brand-name">POPO<span class="brand-caption">receiving &amp; PO matching PT Star parts motor</span></span>
     </div>
 
     <section class="intro">
@@ -234,7 +234,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div class="system-access">SYSTEM ACCESS</div>
     </section>
 
-    <footer>Receiving &amp; PO Matching &bull; Sistem Penerimaan Barang</footer>
+    <footer>POPO &bull; receiving &amp; PO matching PT Star parts motor</footer>
   </main>
   <script>
     const passwordInput = document.getElementById('password');

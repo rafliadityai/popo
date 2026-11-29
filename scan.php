@@ -64,6 +64,7 @@ page_head($rcv['receiving_no']); ?>
 <?php if ($status === 'scanning'): ?>
   <div class="scan-controls">
     <div class="scan-input-row">
+      <input id="scan-qty" type="number" min="0.001" step="0.001" value="" placeholder="Jumlah (default 1)" inputmode="decimal" title="Isi jumlah barang untuk satu kali scan">
       <input id="scan" type="text" autofocus autocomplete="off" placeholder="<?= $demoMode ? 'Scan barcode / Item Code lalu Enter…' : 'Scan barcode lalu Enter…' ?>">
       <button type="button" id="btn-camera" class="camera-button">Scan Kamera</button>
     </div>
@@ -169,16 +170,26 @@ async function post(action, body = {}) {
 }
 
 const input = document.getElementById('scan');
+const quantityInput = document.getElementById('scan-qty');
 let scannerBusy = false;
 
 async function processCode(code) {
   code = String(code || '').trim();
   if (!code || scannerBusy) return;
+  const scanQty = quantityInput?.value.trim()
+    ? Number(quantityInput.value)
+    : 1;
+  if (!Number.isFinite(scanQty) || scanQty <= 0) {
+    document.getElementById('flash').textContent = 'Jumlah scan harus lebih dari 0.';
+    quantityInput?.focus();
+    return;
+  }
+  quantityInput.value = '';
   scannerBusy = true;
   input.value = '';
   AC.resume();
   try {
-    const res = await post('scan', { barcode: code });
+    const res = await post('scan', { barcode: code, qty: scanQty });
     if (res.sound && sounds[res.sound]) sounds[res.sound]();
     if (res.summary) render(res.summary);
     const f = document.getElementById('flash');
@@ -203,7 +214,7 @@ if (input) {
   });
   // Fokus selalu kembali ke input (scanner USB/Bluetooth)
   document.addEventListener('click', (ev) => {
-    if (!ev.target.closest('form,button,label,.camera-panel')) input.focus();
+    if (!ev.target.closest('form,button,label,.camera-panel') && ev.target.id !== 'scan-qty') input.focus();
   });
   document.getElementById('btn-undo')?.addEventListener('click', async () => {
     const res = await post('undo'); if (res.summary) render(res.summary); input.focus();

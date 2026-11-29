@@ -71,6 +71,8 @@ function page_head(string $title): void
     $itemsActive = $currentPage === 'items.php';
     $historyActive = $currentPage === 'history.php';
     $demoMode = (cfg()['sap']['mode'] ?? 'sap') === 'demo';
+    $backHref = 'index.php';
+    if ($currentPage === 'history.php' && isset($_GET['id'])) $backHref = 'history.php';
     ?>
 <!doctype html>
 <html lang="id"><head><meta charset="utf-8">
@@ -95,6 +97,8 @@ function page_head(string $title): void
   .mode-badge-short{display:none}
   .logout-link{padding:8px 12px;border:1px solid #dce8e4;border-radius:8px;color:#49645f;font-size:12px;font-weight:650}
   .logout-link:hover{border-color:#b8d5cc;background:#f2f8f5;color:#0f766e}
+  .back-link{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 10px;border:1px solid #dce8e4;border-radius:8px;color:#49645f;font-size:12px;font-weight:700}
+  .back-link:hover{border-color:#b8d5cc;background:#f2f8f5;color:#0f766e}
   .app-sidebar{position:fixed;z-index:10;top:68px;bottom:0;left:0;width:236px;padding:24px 14px;background:#124f49;color:#e8f4f1}
   .sidebar-label{padding:0 12px 12px;color:#a6c5bd;font-size:10px;font-weight:750;letter-spacing:.14em}
   .nav-list{display:grid;gap:6px}
@@ -145,6 +149,7 @@ function page_head(string $title): void
   .scan-input-row{display:flex;gap:10px}
   .scan-input-row #scan{flex:1;min-width:0}
   .camera-button{min-width:150px;min-height:58px;background:#16836f}
+  #scan-qty{width:150px;flex:none}
   .camera-panel{position:relative;overflow:hidden;max-height:420px;margin-top:10px;border-radius:12px;background:#102f2b}
   .camera-panel video{display:block;width:100%;max-height:420px;object-fit:cover}
   .camera-overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
@@ -188,6 +193,7 @@ function page_head(string $title): void
     #progress{font-size:19px}
     #scan{font-size:20px}
     .scan-input-row{display:grid;grid-template-columns:1fr}
+    #scan-qty{width:100%}
     .camera-button{width:100%;min-height:48px}
     .camera-actions{right:8px;bottom:8px;left:8px}
     .camera-actions button{flex:1;text-align:center}
@@ -206,9 +212,12 @@ function page_head(string $title): void
         <path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.1V21" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
       </svg>
     </span>
-    <span class="brand-name">Receiving &amp; PO Matching<span class="brand-caption">Warehouse Operations</span></span>
+    <span class="brand-name">POPO<span class="brand-caption">receiving &amp; PO matching PT Star parts motor</span></span>
   </a>
   <div class="header-user">
+    <?php if ($currentPage !== 'index.php' && $currentPage !== 'login.php'): ?>
+      <a class="back-link" href="<?= e($backHref) ?>" aria-label="Kembali">← Kembali</a>
+    <?php endif; ?>
     <?php if (user()): ?>
       <?php if ($demoMode): ?>
         <span class="mode-badge" role="status" aria-label="Mode demo. SAP nonaktif.">

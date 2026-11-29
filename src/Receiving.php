@@ -58,9 +58,10 @@ class Receiving
     }
 
     /** Proses 1x scan. */
-    public function scan(int $rid, string $barcode, int $userId): array
+    public function scan(int $rid, string $barcode, int $userId, float $scanQty = 1): array
     {
         $barcode = trim($barcode);
+        $scanQty = max(0.001, $scanQty);
         $this->pdo->beginTransaction();
         try {
             $r = $this->lockReceiving($rid);
@@ -92,17 +93,17 @@ class Receiving
             $line = $st->fetch();
 
             if (!$line) {
-                $this->log($rid, null, $barcode, $map['item_code'], (float)$map['pack_qty'], 'not_in_po', $userId);
+                $this->log($rid, null, $barcode, $map['item_code'], $scanQty, 'not_in_po', $userId);
                 $this->pdo->commit();
                 return ['result' => 'not_in_po', 'sound' => 'error', 'item_code' => $map['item_code'],
                         'message' => "{$map['item_code']} tidak ada di PO ini."];
             }
 
-            $new = (float)$line['qty_scanned'] + (float)$map['pack_qty'];
+            $new = (float)$line['qty_scanned'] + $scanQty;
             $this->pdo->prepare('UPDATE receiving_lines SET qty_scanned = ? WHERE id = ?')->execute([$new, $line['id']]);
 
             $over = $new > (float)$line['qty_po'];
-            $this->log($rid, (int)$line['id'], $barcode, $line['item_code'], (float)$map['pack_qty'], $over ? 'over' : 'ok', $userId);
+            $this->log($rid, (int)$line['id'], $barcode, $line['item_code'], $scanQty, $over ? 'over' : 'ok', $userId);
             $this->pdo->commit();
 
             return ['result' => $over ? 'over' : 'ok', 'sound' => $over ? 'error' : 'ok',

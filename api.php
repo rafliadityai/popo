@@ -21,7 +21,9 @@ try {
         case 'scan':
             $barcode = trim((string)($in['barcode'] ?? ''));
             if ($barcode === '' || strlen($barcode) > 100) throw new HttpError('Barcode tidak valid.');
-            $res = $svc->scan($rid, $barcode, user()['id']);
+            $scanQty = (float)($in['qty'] ?? 1);
+            if (!is_numeric($in['qty'] ?? 1) || $scanQty <= 0) throw new HttpError('Jumlah scan harus lebih dari 0.');
+            $res = $svc->scan($rid, $barcode, user()['id'], $scanQty);
             echo json_encode($res + ['summary' => $svc->summary($rid)]);
             break;
         case 'undo':

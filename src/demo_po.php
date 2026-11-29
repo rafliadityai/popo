@@ -1,24 +1,28 @@
 <?php
-$items = require __DIR__ . '/demo_items.php';
-$lines = [];
-
-foreach ($items as $lineNum => $item) {
-    $lines[] = [
-        'LineNum' => $lineNum,
-        'ItemCode' => $item['code'],
-        'ItemDescription' => $item['description'],
-        'Quantity' => 1,
-        'RemainingOpenQuantity' => 1,
-        'WarehouseCode' => 'DEMO-WH',
-        'LineStatus' => 'bost_Open',
-    ];
-}
-
 return [
-    'DocEntry' => 900001,
-    'DocNum' => 100001,
+    'DocEntry' => 900002,
+    'DocNum' => 100002,
     'CardCode' => 'DEMO-SUPPLIER',
-    'CardName' => 'Supplier Demo',
+    'CardName' => 'PT Bintang Motor Parts',
     'DocDate' => date('Y-m-d'),
-    'DocumentLines' => $lines,
+    'DocumentLines' => [
+        [
+            'LineNum' => 0,
+            'ItemCode' => '01IR17004',
+            'ItemDescription' => 'IRC TT 70/90-17 NR69',
+            'Quantity' => 500,
+            'RemainingOpenQuantity' => 500,
+            'WarehouseCode' => 'DEMO-WH',
+            'LineStatus' => 'bost_Open',
+        ],
+        [
+            'LineNum' => 1,
+            'ItemCode' => '2022004092018',
+            'ItemDescription' => 'MCTR 110/70-17 MAXTREME TL',
+            'Quantity' => 300,
+            'RemainingOpenQuantity' => 300,
+            'WarehouseCode' => 'DEMO-WH',
+            'LineStatus' => 'bost_Open',
+        ],
+    ],
 ];
